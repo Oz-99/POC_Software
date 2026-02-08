@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Panel - Aprobación de Usuarios</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f4f9; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        h1 { color: #333; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #007bff; color: white; }
+        tr:hover { background-color: #f1f1f1; }
+        .btn-save { background-color: #28a745; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; margin-top: 20px; font-size: 16px; }
+        .btn-save:hover { background-color: #218838; }
+        
+        /* Estilo para los checkboxes */
+        input[type="checkbox"] { transform: scale(1.5); cursor: pointer; }
+        
+        .status { font-weight: bold; color: #dc3545; }
+        .status.approved { color: #28a745; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Lista de Aprobación de Usuarios</h1>
+    <p>Hay usuarios pendientes de validación manual.</p>
+
+    <table id="usersTable">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>Email</th>
+                <th>Aprobar</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr> <td>001</td> <td>Ana García</td> <td>ana@test.com</td> <td><input type="checkbox" class="check-aprobar" name="user_1"></td> </tr>
+            <tr> <td>002</td> <td>Carlos López</td> <td>carlos@test.com</td> <td><input type="checkbox" class="check-aprobar" name="user_2"></td> </tr>
+            <tr> <td>003</td> <td>Maria Rodriguez</td> <td>maria@test.com</td> <td><input type="checkbox" class="check-aprobar" name="user_3"></td> </tr>
+            <tr> <td>004</td> <td>Jorge Perez</td> <td>jorge@test.com</td> <td><input type="checkbox" class="check-aprobar" name="user_4"></td> </tr>
+            <tr> <td>005</td> <td>Lucia Fernandez</td> <td>lucia@test.com</td> <td><input type="checkbox" class="check-aprobar" name="user_5"></td> </tr>
+            <tr> <td>006</td> <td>Pedro Ramirez</td> <td>pedro@test.com</td> <td><input type="checkbox" class="check-aprobar" name="user_6"></td> </tr>
+            <tr> <td>007</td> <td>Sofia Martinez</td> <td>sofia@test.com</td> <td><input type="checkbox" class="check-aprobar" name="user_7"></td> </tr>
+            <tr> <td>008</td> <td>Miguel Torres</td> <td>miguel@test.com</td> <td><input type="checkbox" class="check-aprobar" name="user_8"></td> </tr>
+            <tr> <td>009</td> <td>Elena Diaz</td> <td>elena@test.com</td> <td><input type="checkbox" class="check-aprobar" name="user_9"></td> </tr>
+            <tr> <td>010</td> <td>David Ruiz</td> <td>david@test.com</td> <td><input type="checkbox" class="check-aprobar" name="user_10"></td> </tr>
+        </tbody>
+    </table>
+
+    <button class="btn-save" onclick="alert('¡Cambios guardados! Usuarios procesados.')">Guardar Cambios</button>
+</div>
+
+</body>
+</html>
