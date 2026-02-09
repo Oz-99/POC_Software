@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bocanegra Tech - HVR Control</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a1c24;
+            color: #d1d5db;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .hik-bg { background-color: #1a1c24; }
+        .hik-panel { background-color: #212631; }
+        .hik-input { background-color: #2b313d; border: 1px solid #374151; color: white; padding: 4px 8px; font-size: 0.8rem; }
+        .hik-input:focus { outline: none; border-color: #3a56e4; }
+        .hik-accent { background-color: #3a56e4; }
+        .hik-border { border-color: #374151; }
+        
+        /* Stepper Wizard */
+        .step-circle {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #4b5563;
+            background: #1a1c24;
+            color: #6b7280;
+        }
+        .step-active {
+            background: #fff;
+            border-color: #fff;
+            color: #1a1c24;
+            box-shadow: 0 0 10px rgba(255,255,255,0.2);
+        }
+
+        .tab-btn {
+            padding: 4px 20px;
+            background: #2b313d;
+            border: 1px solid #374151;
+            font-size: 0.75rem;
+            color: #9ca3af;
+        }
+        .tab-btn.active {
+            background: #3a56e4;
+            color: white;
+            border-color: #3a56e4;
+        }
+
+        .cam-grid {
+            aspect-ratio: 16 / 9;
+            background-color: #000;
+            border: 1px solid #111;
+            position: relative;
+        }
+        
+        .watermark {
+            font-style: italic;
+            font-weight: 900;
+            color: #111;
+            font-size: 2.5rem;
+            letter-spacing: 0.05em;
+        }
+
+        /* Toggle Switch */
+        .switch {
+            width: 32px;
+            height: 16px;
+            background: #4b5563;
+            border-radius: 10px;
+            position: relative;
+            cursor: pointer;
+        }
+        .switch.on { background: #3a56e4; }
+        .switch-dot {
+            width: 12px;
+            height: 12px;
+            background: white;
+            border-radius: 50%;
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            transition: 0.2s;
+        }
+        .switch.on .switch-dot { left: 18px; }
+    </style>
+</head>
+<body>
+
+    <!-- PASO 0: LANGUAGE (Pantalla1.png) -->
+    <div id="step-0" class="fixed inset-0 flex items-center justify-center hik-bg">
+        <div class="hik-panel w-[640px] border hik-border shadow-2xl">
+            <div class="p-4 border-b hik-border flex items-center gap-2">
+                <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h12M9 3v2m1 10a18 18 0 01-5-10M11 21l5-10 5 10M12 5c.5 5-2 10-6 13"></path></svg>
+                <span class="text-white text-sm">Language</span>
+            </div>
+            <div class="p-20 flex flex-col items-center">
+                <div class="flex items-center gap-4">
+                    <label class="text-gray-400 text-xs w-20 text-right">Language</label>
+                    <select class="hik-input w-64 border-blue-900">
+                        <option>English</option>
+                        <option>Español</option>
+                    </select>
+                </div>
+            </div>
+            <div class="p-2 bg-[#1a1c24] flex justify-end gap-2 border-t hik-border">
+                <button onclick="goTo(1)" class="hik-accent text-white px-8 py-1 text-xs">Apply</button>
+                <button onclick="goTo(1)" class="bg-transparent border hik-border text-white px-8 py-1 text-xs">Skip</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PASO 1: ACTIVATION (Pantalla2.png) -->
+    <div id="step-1" class="fixed inset-0 hidden items-center justify-center hik-bg">
+        <div class="w-full max-w-2xl px-8">
+            <div class="flex items-center gap-3 mb-16">
+                <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                <h2 class="text-lg font-bold text-white">Activation</h2>
+            </div>
+            <div class="space-y-6 max-w-sm mx-auto">
+                <div class="flex items-center">
+                    <span class="text-red-500 w-4 text-xs">*</span>
+                    <label class="w-48 text-gray-400 text-xs">User Name</label>
+                    <span class="text-white text-xs">admin</span>
+                </div>
+                <div class="flex items-center">
+                    <span class="text-red-500 w-4 text-xs">*</span>
+                    <label class="w-48 text-gray-400 text-xs">Password</label>
+                    <input type="password" placeholder="8 to 16 characters" class="hik-input flex-1">
+                </div>
+                <div class="flex items-center">
+                    <span class="text-red-500 w-4 text-xs">*</span>
+                    <label class="w-48 text-gray-400 text-xs">Confirm Password</label>
+                    <input type="password" class="hik-input flex-1">
+                </div>
+                <div class="flex flex-col gap-2">
+                    <div class="flex items-center">
+                        <span class="text-red-500 w-4 text-xs">*</span>
+                        <label class="w-48 text-gray-400 text-xs">Camera Activation Password</label>
+                        <input type="password" class="hik-input flex-1 opacity-50" disabled>
+                    </div>
+                    <div class="flex items-center gap-2 ml-48">
+                        <input type="checkbox" checked class="accent-blue-600 w-3 h-3">
+                        <label class="text-[10px] text-blue-400">Use the Device Password</label>
+                    </div>
+                </div>
+            </div>
+            <div class="fixed bottom-0 left-0 right-0 p-4 flex justify-between border-t hik-border">
+                <button onclick="goTo(0)" class="bg-[#2b313d] text-white px-6 py-1 text-xs border hik-border">Shutdown</button>
+                <button onclick="goTo(2)" class="bg-[#2b313d] text-gray-500 px-6 py-1 text-xs border hik-border cursor-not-allowed">Activate</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PASO 2: RESETTING PASSWORD (Pantalla3.png) -->
+    <div id="step-2" class="fixed inset-0 hidden items-center justify-center hik-bg">
+        <div class="w-full max-w-4xl px-12">
+            <div class="flex items-center gap-2 mb-6">
+                <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                <h2 class="text-lg font-bold text-white">Resetting Password</h2>
+            </div>
+            <div class="flex items-center gap-2 mb-12">
+                <div class="w-4 h-4 rounded-full bg-blue-600 flex items-center justify-center text-[10px] text-white font-bold">!</div>
+                <p class="text-[11px] text-blue-500">Please configure at least one password resetting method.</p>
+            </div>
+            <div class="flex flex-col items-center">
+                <div class="flex mb-10">
+                    <button class="tab-btn active">Email</button>
+                    <button class="tab-btn">Hik-Connect</button>
+                    <button class="tab-btn">Security Question</button>
+                </div>
+                <div class="flex items-center gap-4 w-96">
+                    <label class="w-32 text-right text-gray-400 text-xs">Reserved Email</label>
+                    <input type="text" class="hik-input flex-1 border-blue-900 bg-transparent">
+                </div>
+                <button onclick="goTo(3)" class="mt-10 hik-accent text-white px-10 py-1 text-xs shadow-xl">Apply</button>
+            </div>
+            <div class="fixed bottom-0 right-0 p-4">
+                <button onclick="goTo(3)" class="bg-[#2b313d] text-gray-400 px-4 py-1 text-xs border hik-border">Manual Configure</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- WIZARD TEMPLATE (Pantalla 4 a 8) -->
+    <div id="step-wizard" class="fixed inset-0 hidden flex flex-col hik-bg">
+        <div class="p-4 border-b hik-border flex items-center gap-2">
+            <svg class="w-5 h-5 text-white rotate-45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"></path></svg>
+            <span class="text-white text-sm font-semibold">Wizard</span>
+        </div>
+        
+        <div class="flex-1 flex flex-col p-10">
+            <!-- Stepper Indicators -->
+            <div class="flex justify-between max-w-4xl mx-auto w-full mb-12 relative">
+                <div class="absolute top-[18px] left-0 right-0 h-[1px] bg-gray-700 -z-10"></div>
+                <div id="wiz-step-0" class="step-circle step-active"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg></div>
+                <div id="wiz-step-1" class="step-circle"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"></path></svg></div>
+                <div id="wiz-step-2" class="step-circle"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 7v10c0 2 1 3 3 3h10c2 0 3-1 3-3V7c0-2-1-3-3-3H7c-2 0-3 1-3 3z"></path></svg></div>
+                <div id="wiz-step-3" class="step-circle"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg></div>
+                <div id="wiz-step-4" class="step-circle"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg></div>
+            </div>
+
+            <!-- Wizard Content Areas -->
+            <div id="wiz-content" class="flex-1 overflow-auto">
+                <!-- Se inyecta dinámicamente con JS -->
+            </div>
+
+            <div class="flex justify-between pt-6 border-t hik-border mt-4">
+                <button onclick="goTo(0)" class="bg-[#2b313d] text-white px-10 py-1 text-xs border hik-border">Exit</button>
+                <div class="flex gap-2">
+                    <button id="wiz-prev" onclick="prevWiz()" class="bg-[#2b313d] text-white px-10 py-1 text-xs border hik-border hidden">Previous</button>
+                    <button id="wiz-next" onclick="nextWiz()" class="hik-accent text-white px-10 py-1 text-xs">Next</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PASO FINAL: LIVE VIEW (Pantalla9.jpg) -->
+    <div id="step-live" class="fixed inset-0 hidden flex flex-col bg-[#111317]">
+        <header class="h-12 hik-bg border-b hik-border flex items-center justify-between px-4">
+            <div class="flex items-center gap-10">
+                <span class="text-xl font-black italic text-yellow-100 tracking-tighter">HVR</span>
+                <nav class="flex h-12">
+                    <div class="px-6 flex items-center bg-[#2b313d] border-b-2 border-blue-500"><svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg></div>
+                    <div class="px-6 flex items-center hover:bg-[#2b313d] cursor-pointer"><svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg></div>
+                    <div class="px-6 flex items-center hover:bg-[#2b313d] cursor-pointer"><svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg></div>
+                    <div class="px-6 flex items-center hover:bg-[#2b313d] cursor-pointer"><svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path></svg></div>
+                </nav>
+            </div>
+            <div class="flex items-center gap-4 text-gray-500">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                <svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+            </div>
+        </header>
+
+        <div class="flex-1 flex">
+            <!-- Cam List Sidebar -->
+            <aside class="w-64 hik-bg border-r hik-border">
+                <div class="p-2 space-y-0.5">
+                    <div class="flex items-center gap-2 p-2 bg-[#2b313d] text-white text-[11px] cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        [A1] Camera 01
+                    </div>
+                    <div class="flex items-center gap-2 p-2 text-gray-400 text-[11px] hover:bg-[#212631] cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        [A2] Camera 02
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Video Grid -->
+            <main class="flex-1 grid grid-cols-2 grid-rows-2 gap-[1px] bg-[#111] p-[1px] relative">
+                <div class="cam-grid">
+                    <span class="watermark">HIKVISION</span>
+                    <div class="absolute top-2 left-2 text-[10px] text-white">05-13-2023 Sat 10:56:46</div>
+                    <div class="absolute top-2 right-2 flex gap-1">
+                        <div class="w-4 h-4 bg-yellow-600 rounded flex items-center justify-center text-[10px]">🔔</div>
+                        <div class="w-4 h-4 bg-red-700 rounded flex items-center justify-center text-[8px] font-bold">REC</div>
+                    </div>
+                    <div class="absolute bottom-2 right-4 text-[10px]">Camera 01</div>
+                </div>
+                <div class="cam-grid"><span class="watermark">HIKVISION</span><div class="absolute bottom-2 right-4 text-[10px]">Camera 02</div></div>
+                <div class="cam-grid"><span class="watermark">HIKVISION</span><div class="absolute bottom-2 right-4 text-[10px]">Camera 03</div></div>
+                <div class="cam-grid border-blue-500">
+                    <span class="watermark">HIKVISION</span>
+                    <div class="absolute bottom-2 right-4 text-[10px]">Camera 04</div>
+                    <!-- Overlays Cam Activa -->
+                    <div class="absolute bottom-0 right-0 p-1 bg-black/60 flex items-center gap-3">
+                        <span class="text-[10px] text-white">A4</span>
+                        <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9"></path></svg>
+                        <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                        <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728"></path></svg>
+                    </div>
+                </div>
+
+                <!-- Footer Toolbar Overlay -->
+                <div class="absolute bottom-4 right-4 flex items-center gap-4 bg-[#1a1c24]/80 px-4 py-1.5 rounded text-white text-[11px]">
+                    <span class="text-gray-500">{"< 1/1 >"}</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9"></path></svg>
+                    <div class="grid grid-cols-2 gap-0.5">
+                        <div class="w-2 h-2 border border-white"></div><div class="w-2 h-2 border border-white"></div>
+                        <div class="w-2 h-2 border border-white"></div><div class="w-2 h-2 border border-white"></div>
+                    </div>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5"></path></svg>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- MODAL INICIALIZAR DISCO (Pantalla6.png) -->
+    <div id="init-modal" class="fixed inset-0 hidden bg-black/50 z-50 flex items-center justify-center">
+        <div class="hik-panel border hik-border w-96 shadow-2xl">
+            <div class="p-2 flex justify-between items-center border-b hik-border">
+                <span class="text-xs text-white">Initialize</span>
+                <button onclick="closeModal()" class="text-gray-500 hover:text-white">✕</button>
+            </div>
+            <div class="p-6 flex gap-4">
+                <div class="w-10 h-10 bg-yellow-600 rounded-full flex items-center justify-center text-white text-xl font-bold italic shrink-0">?</div>
+                <p class="text-xs text-gray-300">Initialization will erase all data on the HDD. Continue?</p>
+            </div>
+            <div class="p-2 bg-[#1a1c24] flex justify-center gap-2">
+                <button onclick="closeModal()" class="hik-accent text-white px-8 py-1 text-xs">OK</button>
+                <button onclick="closeModal()" class="bg-[#2b313d] text-white px-8 py-1 text-xs border hik-border">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentWizStep = 0;
+
+        const wizSteps = [
+            // Pantalla 4: Time Setup
+            `
+            <div class="max-w-md mx-auto space-y-6 pt-10">
+                <div class="flex items-center gap-4"><label class="w-32 text-right text-xs text-gray-400">Time Zone</label><select class="hik-input flex-1"><option>(GMT+07:00) Bangkok, Hanoi</option></select></div>
+                <div class="flex items-center gap-4"><label class="w-32 text-right text-xs text-gray-400">Date Format</label><select class="hik-input flex-1"><option>DD-MM-YYYY</option></select></div>
+                <div class="flex items-center gap-4"><label class="w-32 text-right text-xs text-gray-400">System Date</label><div class="relative flex-1"><input value="13-05-2023" class="hik-input w-full"></div></div>
+                <div class="flex items-center gap-4"><label class="w-32 text-right text-xs text-gray-400">System Time</label><div class="relative flex-1"><input value="10:55:28" class="hik-input w-full"></div></div>
+                <div class="flex items-center gap-4 pt-4"><label class="w-32 text-right text-xs text-gray-400">NTP Time Sync</label><div class="switch" onclick="this.classList.toggle('on')"><div class="switch-dot"></div></div></div>
+            </div>`,
+            // Pantalla 5: Network
+            `
+            <div class="max-w-md mx-auto space-y-4 pt-4">
+                <div class="flex items-center justify-between"><span class="text-xs text-gray-400">DHCP (IPv4)</span><div class="switch on" onclick="this.classList.toggle('on')"><div class="switch-dot"></div></div></div>
+                <div class="flex items-center gap-4"><label class="w-32 text-right text-xs text-gray-400">IP Address</label><input value="192.168.1.64" class="hik-input flex-1 opacity-50" disabled></div>
+                <div class="flex items-center gap-4"><label class="w-32 text-right text-xs text-gray-400">Subnet Mask</label><input value="255.255.255.0" class="hik-input flex-1 opacity-50" disabled></div>
+                <div class="flex items-center justify-between pt-4"><span class="text-xs text-gray-400">Auto Obtain DNS</span><div class="switch on" onclick="this.classList.toggle('on')"><div class="switch-dot"></div></div></div>
+                <div class="flex items-center gap-4"><label class="w-32 text-right text-xs text-gray-400">Preferred DNS</label><input value="8.8.4.4" class="hik-input flex-1 opacity-50" disabled></div>
+            </div>`,
+            // Pantalla 6: Storage
+            `
+            <div class="flex flex-col h-full">
+                <div class="flex justify-between items-center mb-2 px-2">
+                    <button onclick="showModal()" class="text-[10px] text-gray-400 flex items-center gap-1 hover:text-white"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9"></path></svg> Init</button>
+                    <span class="text-[10px] text-gray-500">Free/Total space: 436.00GB/480.00GB</span>
+                </div>
+                <table class="w-full text-[11px] text-left border hik-border">
+                    <thead class="bg-[#2d3441]"><tr><th class="p-2"><input type="checkbox" checked></th><th class="p-2">Label</th><th class="p-2">Status</th><th class="p-2">Type</th><th class="p-2">Capacity</th><th class="p-2">Free Space</th></tr></thead>
+                    <tbody class="bg-[#232935]"><tr><td class="p-2"><input type="checkbox" checked></td><td class="p-2">1</td><td class="p-2 text-green-500">R/W</td><td class="p-2">Local</td><td class="p-2">480.00GB</td><td class="p-2">436.00GB</td></tr></tbody>
+                </table>
+            </div>`,
+            // Pantalla 7: Camera Management
+            `
+            <div class="space-y-6">
+                <div>
+                    <div class="text-[10px] text-blue-500 flex items-center gap-1 mb-2">▼ Added Device List</div>
+                    <table class="w-full text-[10px] border hik-border"><thead class="bg-[#2d3441]"><tr><th class="p-1 w-8">□</th><th class="p-1">Camera No. | IP Address</th><th class="p-1">Camera Name</th><th class="p-1">Status</th><th class="p-1">Protocol</th></tr></thead><tbody class="h-20 bg-[#1a1c24]"></tbody></table>
+                </div>
+                <div>
+                    <div class="text-[10px] text-blue-500 flex items-center gap-1 mb-2">▼ Online Device List <span class="ml-auto text-gray-500">Free bandwidth: 72Mbps</span></div>
+                    <table class="w-full text-[10px] border hik-border"><thead class="bg-[#2d3441]"><tr><th class="p-1 w-8">□</th><th class="p-1">No. | IP Address</th><th class="p-1">Status</th><th class="p-1">Model</th><th class="p-1">Serial No.</th></tr></thead><tbody class="h-24 bg-[#1a1c24]"></tbody></table>
+                </div>
+            </div>`,
+            // Pantalla 8: Platform Access
+            `
+            <div class="max-w-md mx-auto space-y-6 pt-10">
+                <div class="flex items-center justify-between"><span class="text-xs text-gray-400">Hik-Connect</span><div class="switch" onclick="this.classList.toggle('on')"><div class="switch-dot"></div></div></div>
+                <div class="flex items-center gap-4"><label class="w-32 text-right text-xs text-gray-400">Connection Status</label><span class="text-xs text-gray-500">Offline</span></div>
+                <div class="flex items-center gap-4"><label class="w-32 text-right text-xs text-gray-400">Bind Status</label><span class="text-xs text-gray-500">No</span></div>
+                <div class="flex items-center justify-between pt-4"><span class="text-xs text-gray-400">Stream Encryption</span><div class="switch on" onclick="this.classList.toggle('on')"><div class="switch-dot"></div></div></div>
+                <div class="flex items-center gap-4"><label class="w-32 text-right text-xs text-gray-400">Server IP</label><input value="litedev.hik-connect.com" class="hik-input flex-1 opacity-50" disabled></div>
+            </div>`
+        ];
+
+        function goTo(stepId) {
+            document.querySelectorAll('[id^="step-"]').forEach(el => el.classList.add('hidden'));
+            if (stepId === 3) {
+                document.getElementById('step-wizard').classList.remove('hidden');
+                updateWiz();
+            } else if (stepId === 4) {
+                document.getElementById('step-live').classList.remove('hidden');
+            } else {
+                document.getElementById('step-' + stepId).classList.remove('hidden');
+            }
+        }
+
+        function updateWiz() {
+            document.getElementById('wiz-content').innerHTML = wizSteps[currentWizStep];
+            document.querySelectorAll('.step-circle').forEach((el, i) => {
+                el.classList.toggle('step-active', i === currentWizStep);
+            });
+            document.getElementById('wiz-prev').classList.toggle('hidden', currentWizStep === 0);
+            document.getElementById('wiz-next').innerText = currentWizStep === 4 ? 'Finish' : 'Next';
+        }
+
+        function nextWiz() {
+            if (currentWizStep < 4) {
+                currentWizStep++;
+                updateWiz();
+            } else {
+                goTo(4);
+            }
+        }
+
+        function prevWiz() {
+            if (currentWizStep > 0) {
+                currentWizStep--;
+                updateWiz();
+            }
+        }
+
+        function showModal() { document.getElementById('init-modal').classList.remove('hidden'); }
+        function closeModal() { document.getElementById('init-modal').classList.add('hidden'); }
+
+        // Lógica de validación para activar botón (Password >= 8 chars)
+        document.querySelectorAll('#step-1 input[type="password"]').forEach(input => {
+            input.addEventListener('input', () => {
+                const passes = document.querySelectorAll('#step-1 input[type="password"]');
+                const btn = document.querySelector('#step-1 button[onclick="goTo(2)"]');
+                if (passes[0].value.length >= 8) {
+                    btn.classList.remove('bg-[#2b313d]', 'text-gray-500', 'cursor-not-allowed');
+                    btn.classList.add('hik-accent', 'text-white', 'cursor-pointer');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

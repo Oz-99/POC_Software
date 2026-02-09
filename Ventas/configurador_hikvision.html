@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hikvision AI Consultant v3.0</title>
+    <style>
+        :root {
+            --hik-red: #d71920;
+            --hik-dark: #1a1a1a;
+            --hik-gray: #4a4a4a;
+            --hik-light: #f4f7f6;
+            --white: #ffffff;
+            --ai-color: #6c5ce7;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--hik-light);
+            margin: 0;
+            padding: 20px;
+            color: var(--hik-dark);
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 85vh;
+        }
+
+        header {
+            background: var(--hik-dark);
+            color: var(--white);
+            padding: 25px;
+            text-align: center;
+            border-bottom: 5px solid var(--hik-red);
+            position: relative;
+        }
+
+        .ai-badge {
+            background: var(--ai-color);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            vertical-align: middle;
+            margin-left: 10px;
+        }
+
+        .content {
+            padding: 40px;
+            flex-grow: 1;
+        }
+
+        .view { display: none; }
+        .view.active { display: block; animation: slideIn 0.4s ease-out; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* Home Grid */
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .card {
+            background: var(--white);
+            border: 1px solid #ddd;
+            padding: 25px;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .card:hover { border-color: var(--hik-red); transform: translateY(-5px); }
+        .card.ai-card { border: 2px solid var(--ai-color); background: #f8f7ff; }
+        .card.ai-card:hover { box-shadow: 0 8px 25px rgba(108, 92, 231, 0.2); }
+        
+        .card i { font-size: 40px; margin-bottom: 15px; display: block; }
+
+        /* AI Input Area */
+        .ai-input-container {
+            position: relative;
+        }
+        
+        textarea.ai-text {
+            width: 100%;
+            height: 150px;
+            padding: 20px;
+            border: 2px solid var(--ai-color);
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-family: inherit;
+            resize: none;
+            box-sizing: border-box;
+        }
+
+        textarea.ai-text:focus { outline: none; box-shadow: 0 0 0 4px rgba(108, 92, 231, 0.1); }
+
+        .ai-typing {
+            font-style: italic;
+            color: var(--ai-color);
+            margin-top: 10px;
+            height: 20px;
+            font-size: 0.9rem;
+        }
+
+        /* Standard Components */
+        .question-group { margin-bottom: 25px; }
+        label { display: block; font-weight: 700; margin-bottom: 8px; }
+        select, input { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+        
+        .btn-group { display: flex; gap: 15px; margin-top: 30px; }
+        button { padding: 15px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; color: white; }
+        .btn-main { background: var(--hik-red); flex: 2; }
+        .btn-ai { background: var(--ai-color); flex: 2; }
+        .btn-back { background: #eee; color: #555; flex: 1; }
+
+        /* Results */
+        .bom-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .bom-table th { background: #f0f0f0; padding: 10px; text-align: left; }
+        .bom-table td { border-bottom: 1px solid #eee; padding: 10px; }
+        .expert-tip { background: #e3f2fd; padding: 15px; border-radius: 6px; margin: 20px 0; border-left: 4px solid #2196f3; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1 style="margin:0;">Hikvision Smart Consultant <span class="ai-badge">AI Powered</span></h1>
+    </header>
+
+    <div class="content">
+        
+        <!-- HOME -->
+        <div id="view-home" class="view active">
+            <h2 style="text-align:center;">¿Cómo desea configurar su solución?</h2>
+            
+            <!-- AI CARD -->
+            <div class="card ai-card" onclick="openView('view-ai')" style="margin-bottom: 30px; max-width: 600px; margin-left: auto; margin-right: auto;">
+                <i style="color: var(--ai-color);">✨</i>
+                <strong style="color: var(--ai-color); font-size: 1.2rem;">Asistente Inteligente</strong>
+                <p>Describa el proyecto con sus palabras y la IA configurará todo por usted.</p>
+            </div>
+
+            <div class="category-grid">
+                <div class="card" onclick="startManual('CCTV')"><i>📷</i>Video</div>
+                <div class="card" onclick="startManual('ALARM')"><i>🚨</i>Alarma</div>
+                <div class="card" onclick="startManual('ACCESS')"><i>🔑</i>Acceso</div>
+                <div class="card" onclick="startManual('INTERCOM')"><i>🏠</i>Intercom</div>
+            </div>
+        </div>
+
+        <!-- AI INPUT VIEW -->
+        <div id="view-ai" class="view">
+            <h2 style="color: var(--ai-color);">Describa el Requerimiento</h2>
+            <p>Ej: <em>"Necesito 8 cámaras para un parqueadero oscuro y control de acceso facial para 2 puertas de vidrio."</em></p>
+            
+            <div class="ai-input-container">
+                <textarea id="ai-prompt" class="ai-text" placeholder="Escriba aquí lo que el cliente necesita..."></textarea>
+                <div id="ai-status" class="ai-typing"></div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn-back" onclick="openView('view-home')">Volver</button>
+                <button class="btn-ai" onclick="processAI()">Analizar y Generar</button>
+            </div>
+        </div>
+
+        <!-- MANUAL DIAGNOSIS VIEW (Hidden logic reused) -->
+        <div id="view-diag" class="view">
+            <h2 id="diag-title">Configuración Manual</h2>
+            <div id="manual-form"></div>
+            <div class="btn-group">
+                <button class="btn-back" onclick="openView('view-home')">Cancelar</button>
+                <button class="btn-main" onclick="generateProposal()">Ver Propuesta</button>
+            </div>
+        </div>
+
+        <!-- RESULTS VIEW -->
+        <div id="view-result" class="view">
+            <h2>Propuesta Generada</h2>
+            <div id="result-content"></div>
+            <div class="btn-group">
+                <button class="btn-main" onclick="openView('view-home')">Nueva Consulta</button>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    // --- DATABASE ---
+    const DB = {
+        CCTV: {
+            cameras: {
+                colorvu: { part: "DS-2CD2047G2-LU", desc: "Cámara 4MP ColorVu (Color 24/7)" },
+                acusense: { part: "DS-2CD2043G2-I", desc: "Cámara 4MP AcuSense (Filtro Humanos)" },
+                ptz: { part: "DS-2DE4425IW-DE", desc: "PTZ 25x Zoom Óptico" }
+            },
+            recorders: {
+                nvr8: { part: "DS-7608NXI-K2", desc: "NVR 8ch AcuSense" },
+                nvr16: { part: "DS-7616NXI-K2", desc: "NVR 16ch AcuSense" }
+            }
+        },
+        ACCESS: {
+            facial: { part: "DS-K1T343MWX", desc: "Terminal MinMoe Facial" },
+            card: { part: "DS-K1T804B", desc: "Terminal de Huella/Tarjeta" },
+            lock: { part: "DS-K4H250S", desc: "Cerradura Magnética 600lbs" }
+        }
+    };
+
+    let context = { category: '', params: {} };
+
+    // --- NAVIGATION ---
+    function openView(id) {
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    // --- AI LOGIC (NLP SIMULATOR) ---
+    function processAI() {
+        const text = document.getElementById('ai-prompt').value.toLowerCase();
+        const status = document.getElementById('ai-status');
+        
+        status.innerText = "Analizando intenciones...";
+        
+        setTimeout(() => {
+            // 1. Detect Intent
+            let detected = [];
+            if(text.includes('camara') || text.includes('video') || text.includes('cctv')) detected.push('CCTV');
+            if(text.includes('puerta') || text.includes('acceso') || text.includes('entrada')) detected.push('ACCESS');
+            
+            if(detected.length === 0) {
+                status.innerText = "No entendí el requerimiento. Intente usar palabras como 'cámaras' o 'puertas'.";
+                return;
+            }
+
+            // 2. Extract Entities
+            const quantities = text.match(/\d+/g) || ['1']; // Default to 1 if no number
+            const q1 = parseInt(quantities[0]);
+
+            let resultsHTML = "";
+
+            // 3. Generate Logic based on text
+            detected.forEach((cat, index) => {
+                let bom = [];
+                let explanation = "";
+
+                if(cat === 'CCTV') {
+                    // Logic: Dark -> ColorVu, Zoom -> PTZ, Else -> AcuSense
+                    let camType = DB.CCTV.cameras.acusense;
+                    if(text.includes('oscur') || text.includes('noche') || text.includes('color')) camType = DB.CCTV.cameras.colorvu;
+                    if(text.includes('zoom') || text.includes('movim')) camType = DB.CCTV.cameras.ptz;
+
+                    let nvr = q1 > 8 ? DB.CCTV.recorders.nvr16 : DB.CCTV.recorders.nvr8;
+
+                    bom.push({ q: q1, ...camType });
+                    bom.push({ q: 1, ...nvr });
+                    explanation = `Detecté una necesidad de Video. Al mencionar ${text.includes('oscur') ? 'oscuridad' : 'vigilancia'}, seleccioné tecnología ${camType === DB.CCTV.cameras.colorvu ? 'ColorVu' : 'AcuSense'}.`;
+                }
+
+                if(cat === 'ACCESS') {
+                    let term = DB.ACCESS.card;
+                    if(text.includes('facial') || text.includes('cara') || text.includes('sin contacto')) term = DB.ACCESS.facial;
+                    
+                    // Look for a second number for doors, or reuse the first
+                    let doors = q1; 
+                    if(detected.length > 1 && quantities[1]) doors = parseInt(quantities[1]);
+
+                    bom.push({ q: doors, ...term });
+                    bom.push({ q: doors, ...DB.ACCESS.lock });
+                    explanation = `Para el control de acceso, he incluido ${doors} puntos con tecnología ${term === DB.ACCESS.facial ? 'Facial (MinMoe)' : 'Biométrica'}.`;
+                }
+
+                resultsHTML += renderResultBlock(cat, bom, explanation);
+            });
+
+            document.getElementById('result-content').innerHTML = resultsHTML;
+            openView('view-result');
+            status.innerText = "";
+        }, 800);
+    }
+
+    function renderResultBlock(title, bom, speech) {
+        return `
+            <div style="margin-bottom:30px; border:1px solid #eee; padding:15px; border-radius:8px;">
+                <h3 style="color:var(--hik-red); margin-top:0;">Solución: ${title}</h3>
+                <div class="expert-tip">🤖 <strong>Análisis IA:</strong> ${speech}</div>
+                <table class="bom-table">
+                    <thead><tr><th>Cant.</th><th>Modelo</th><th>Descripción</th></tr></thead>
+                    <tbody>
+                        ${bom.map(item => `<tr><td>${item.q}</td><td><strong>${item.part}</strong></td><td>${item.desc}</td></tr>`).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    }
+
+    // --- MANUAL FLOW (Simplified for brevity in this hybrid version) ---
+    function startManual(cat) {
+        alert("En esta demo, por favor use el 'Asistente Inteligente' para ver la nueva funcionalidad solicitada.");
+        openView('view-home');
+    }
+
+</script>
+</body>
+</html>

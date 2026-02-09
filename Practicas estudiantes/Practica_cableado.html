@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Técnico Lane Board DS-K3G200X</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --pcb-green: #1a3a2a;
+            --terminal-gray: #333;
+            --connector-white: #e5e7eb;
+        }
+        body { background-color: #0f172a; font-family: system-ui, -apple-system, sans-serif; }
+        
+        .pcb-container {
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            border: 1px solid #334155;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .board-main {
+            width: 850px;
+            height: 600px;
+            background-color: var(--pcb-green);
+            border: 5px solid #064e3b;
+            border-radius: 16px;
+            position: relative;
+            background-image: radial-gradient(#ffffff15 1px, transparent 1px);
+            background-size: 25px 25px;
+        }
+
+        .port-group-label {
+            font-size: 11px;
+            font-weight: 800;
+            color: #fbbf24;
+            position: absolute;
+            white-space: nowrap;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            background: rgba(0,0,0,0.3);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .pin-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .pin-label {
+            font-size: 11px;
+            font-weight: bold;
+            color: #fff;
+            white-space: nowrap;
+            text-shadow: 1px 1px 2px black;
+        }
+
+        .terminal-pin {
+            width: 22px;
+            height: 22px;
+            background-color: #ffd700;
+            border: 2px solid #b8860b;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .terminal-pin:hover {
+            transform: scale(1.3);
+            background-color: #ef4444;
+            box-shadow: 0 0 15px #ef4444;
+        }
+
+        .terminal-pin.selected {
+            background-color: #ef4444;
+            box-shadow: 0 0 20px #ef4444;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+
+        .segment-display {
+            background-color: #111;
+            border: 5px solid #333;
+            width: 110px;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 36px;
+            color: #f00;
+            text-shadow: 0 0 10px #f00;
+            border-radius: 8px;
+        }
+
+        svg#wires {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+    </style>
+</head>
+<body class="text-gray-100 p-6">
+
+    <div class="max-w-[1450px] mx-auto flex gap-8">
+        
+        <!-- Panel Izquierdo -->
+        <div class="w-1/4 space-y-6">
+            <div class="pcb-container p-6 rounded-xl">
+                <h1 class="text-red-500 font-black text-2xl mb-1">SIMULADOR PRACTICA</h1>
+                <p class="text-sm text-gray-400 mb-6">DS-K3G200X Lane Control Board</p>
+                
+                <div class="space-y-3">
+                    <button onclick="checkWiring()" class="w-full bg-blue-600 hover:bg-blue-700 py-3 rounded-lg text-lg font-bold transition">Verificar / Verify</button>
+                    <button onclick="resetWires()" class="w-full bg-gray-700 hover:bg-gray-600 py-3 rounded-lg text-sm transition">Limpiar / Clear</button>
+                </div>
+            </div>
+
+            <div class="pcb-container p-6 rounded-xl">
+                <h2 class="text-md font-bold border-b border-gray-700 pb-2 mb-3">Monitor Serial</h2>
+                <div id="log-display" class="bg-black p-3 h-80 overflow-y-auto text-xs font-mono text-green-500 rounded">
+                    > System Initialized...
+                </div>
+            </div>
+
+            <div class="pcb-container p-6 rounded-xl">
+                <h2 class="text-md font-bold mb-3">Guía / Practical Guide</h2>
+                <ul class="text-xs space-y-3 text-gray-300">
+                    <li class="flex gap-2"><b>1.</b> <span><b>Energía / Power:</b> 24V IN → Adaptador VCC.</span></li>
+                    <li class="flex gap-2"><b>2.</b> <span><b>GND:</b> GND_PWR → Adaptador GND.</span></li>
+                    <li class="flex gap-2"><b>3.</b> <span><b>Salida / Exit:</b> BTN2 → Pulsador SIG.</span></li>
+                    <li class="flex gap-2"><b>4.</b> <span><b>Fuego / Fire:</b> ALARM IN → Emergencia SIG.</span></li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Centro: La Placa PCB -->
+        <div class="w-3/4 pcb-container p-10 rounded-3xl relative overflow-hidden" id="workspace">
+            <svg id="wires"></svg>
+            
+            <div class="board-main mx-auto">
+                <!-- Pantalla -->
+                <div class="absolute top-12 left-1/2 -translate-x-1/2 flex flex-col items-center">
+                    <div class="segment-display" id="main-display">8.8.</div>
+                    <div class="text-[10px] font-bold mt-2 text-gray-400">ESTADO / STATUS</div>
+                </div>
+
+                <!-- LADO IZQUIERDO -->
+                <div class="absolute left-[-10px] top-12 space-y-12">
+                    <div class="relative">
+                        <span class="port-group-label -top-6 left-6">Energía / Power Input</span>
+                        <div class="bg-white p-4 rounded-r-lg shadow-xl">
+                            <div class="pin-container"><div class="terminal-pin" data-id="GND_PWR"></div><span class="pin-label text-black">GND</span></div>
+                            <div class="pin-container"><div class="terminal-pin" data-id="24VIN"></div><span class="pin-label text-black">24V IN</span></div>
+                        </div>
+                    </div>
+                    
+                    <div class="relative">
+                        <span class="port-group-label -top-6 left-6">Proximidad / Proximity</span>
+                        <div class="bg-white p-4 rounded-r-lg shadow-xl">
+                            <div class="pin-container"><div class="terminal-pin" data-id="PROX_1"></div><span class="pin-label text-black">PROX 1</span></div>
+                            <div class="pin-container"><div class="terminal-pin" data-id="PROX_2"></div><span class="pin-label text-black">PROX 2</span></div>
+                        </div>
+                    </div>
+
+                    <div class="relative">
+                        <span class="port-group-label -top-6 left-6">Electroimán / Magnet</span>
+                        <div class="bg-white p-4 rounded-r-lg shadow-xl">
+                            <div class="pin-container"><div class="terminal-pin" data-id="MAG3"></div><span class="pin-label text-black">MAG 3</span></div>
+                            <div class="pin-container"><div class="terminal-pin" data-id="MAG1_2"></div><span class="pin-label text-black">MAG 1/2</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LADO DERECHO -->
+                <div class="absolute right-[-10px] top-12 space-y-12 flex flex-col items-end">
+                    <div class="relative">
+                        <span class="port-group-label -top-6 right-6">Entradas / Control Inputs</span>
+                        <div class="bg-white p-4 rounded-l-lg shadow-xl flex flex-col items-end">
+                            <div class="pin-container"><span class="pin-label text-black">GND</span><div class="terminal-pin" data-id="GND_BTN"></div></div>
+                            <div class="pin-container"><span class="pin-label text-black">ALARM IN (FIRE)</span><div class="terminal-pin" data-id="ALARM_IN"></div></div>
+                            <div class="pin-container"><span class="pin-label text-black">BTN 2 (EXIT)</span><div class="terminal-pin" data-id="BTN2"></div></div>
+                            <div class="pin-container"><span class="pin-label text-black">BTN 1 (ENTRY)</span><div class="terminal-pin" data-id="BTN1"></div></div>
+                        </div>
+                    </div>
+
+                    <div class="relative">
+                        <span class="port-group-label -top-6 right-6">Salida 12V / 12V Out</span>
+                        <div class="bg-white p-4 rounded-l-lg shadow-xl flex flex-col items-end">
+                            <div class="pin-container"><span class="pin-label text-black">12V OUT 2</span><div class="terminal-pin" data-id="12VOUT2"></div></div>
+                            <div class="pin-container"><span class="pin-label text-black">12V OUT 1</span><div class="terminal-pin" data-id="12VOUT1"></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Periféricos Externos -->
+            <div class="mt-16 flex justify-between items-end gap-6">
+                <!-- Fuente -->
+                <div class="bg-gray-800 p-5 border-2 border-gray-600 rounded-xl shadow-2xl flex-1">
+                    <div class="text-xs font-bold mb-3 text-red-400 uppercase">Adaptador / Power Adapter</div>
+                    <div class="flex gap-10">
+                        <div class="flex flex-col items-center gap-2">
+                            <div class="terminal-pin" data-id="EXT_VCC" style="background:#ef4444; border-color: #991b1b;"></div>
+                            <span class="text-[10px] font-bold">+24V</span>
+                        </div>
+                        <div class="flex flex-col items-center gap-2">
+                            <div class="terminal-pin" data-id="EXT_GND" style="background:#111; border-color: #000;"></div>
+                            <span class="text-[10px] font-bold">GND</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pulsador -->
+                <div class="bg-gray-800 p-5 border-2 border-gray-600 rounded-xl shadow-2xl flex-1">
+                    <div class="text-xs font-bold mb-3 text-blue-400 uppercase">Pulsador / Exit Button</div>
+                    <div class="flex gap-10 justify-center">
+                        <div class="flex flex-col items-center gap-2">
+                            <div class="terminal-pin" data-id="PULS_OUT" style="background:#f8fafc; border-color: #94a3b8;"></div>
+                            <span class="text-[10px] font-bold">SIG</span>
+                        </div>
+                        <div class="flex flex-col items-center gap-2">
+                            <div class="terminal-pin" data-id="PULS_GND" style="background:#111; border-color: #000;"></div>
+                            <span class="text-[10px] font-bold">GND</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Emergencia -->
+                <div class="bg-gray-800 p-5 border-2 border-red-900 rounded-xl shadow-2xl flex-1">
+                    <div class="text-xs font-bold mb-3 text-red-500 uppercase">Emergencia / Fire System</div>
+                    <div class="flex gap-10 justify-center">
+                        <div class="flex flex-col items-center gap-2">
+                            <div class="terminal-pin" data-id="FIRE_SIG" style="background:#f97316; border-color: #7c2d12;"></div>
+                            <span class="text-[10px] font-bold">SIG</span>
+                        </div>
+                        <div class="flex flex-col items-center gap-2">
+                            <div class="terminal-pin" data-id="FIRE_GND" style="background:#111; border-color: #000;"></div>
+                            <span class="text-[10px] font-bold">GND</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selected = null;
+        const connections = [];
+        const svg = document.getElementById('wires');
+        const display = document.getElementById('main-display');
+
+        const correctPaths = [
+            { from: 'EXT_VCC', to: '24VIN' },
+            { from: 'EXT_GND', to: 'GND_PWR' },
+            { from: 'PULS_OUT', to: 'BTN2' },
+            { from: 'FIRE_SIG', to: 'ALARM_IN' }
+        ];
+
+        document.querySelectorAll('.terminal-pin').forEach(pin => {
+            pin.addEventListener('click', () => {
+                if (!selected) {
+                    selected = pin;
+                    pin.classList.add('selected');
+                    addLog(`Origen / Source: ${pin.dataset.id}`);
+                } else {
+                    if (selected === pin) {
+                        selected.classList.remove('selected');
+                        selected = null;
+                        return;
+                    }
+                    createWire(selected, pin);
+                    selected.classList.remove('selected');
+                    selected = null;
+                }
+            });
+        });
+
+        function createWire(el1, el2) {
+            const rect1 = el1.getBoundingClientRect();
+            const rect2 = el2.getBoundingClientRect();
+            const container = document.getElementById('workspace').getBoundingClientRect();
+
+            const x1 = rect1.left + rect1.width/2 - container.left;
+            const y1 = rect1.top + rect1.height/2 - container.top;
+            const x2 = rect2.left + rect2.width/2 - container.left;
+            const y2 = rect2.top + rect2.height/2 - container.top;
+
+            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            const midX = (x1 + x2) / 2;
+            const d = `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`;
+            
+            path.setAttribute("d", d);
+            path.setAttribute("fill", "none");
+            path.setAttribute("stroke", "#60a5fa");
+            path.setAttribute("stroke-width", "4");
+            path.setAttribute("stroke-linecap", "round");
+            path.setAttribute("opacity", "0.9");
+            
+            svg.appendChild(path);
+            connections.push({ from: el1.dataset.id, to: el2.dataset.id, element: path });
+            addLog(`Conectado / Connected: ${el1.dataset.id} ↔ ${el2.dataset.id}`);
+        }
+
+        function addLog(msg) {
+            const log = document.getElementById('log-display');
+            const entry = document.createElement('div');
+            entry.className = "mb-1 border-l-2 border-green-800 pl-2";
+            entry.textContent = `> ${msg}`;
+            log.prepend(entry);
+        }
+
+        function checkWiring() {
+            let hits = 0;
+            correctPaths.forEach(cp => {
+                const found = connections.find(c => 
+                    (c.from === cp.from && c.to === cp.to) || 
+                    (c.from === cp.b && c.to === cp.a)
+                );
+                if (found) hits++;
+            });
+
+            if (hits === correctPaths.length) {
+                addLog("✅ EXITO: SISTEMA ARMADO / SYSTEM ARMED");
+                display.textContent = "ON";
+                display.style.color = "#22c55e";
+            } else {
+                addLog(`❌ ERROR: CONEXIONES INCOMPLETAS (${hits}/${correctPaths.length})`);
+                display.textContent = "Er";
+                display.style.color = "#ef4444";
+            }
+        }
+
+        function resetWires() {
+            svg.innerHTML = '';
+            connections.length = 0;
+            display.textContent = "8.8.";
+            display.style.color = '#f00';
+            addLog("Sistema reseteado / System Reset.");
+        }
+    </script>
+</body>
+</html>
